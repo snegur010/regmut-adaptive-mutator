@@ -1,19 +1,21 @@
 # regmut-adaptive-mutator
-An adaptive mutation-operator scheduler for AFL++, implemented as a custom mutator. Instead of picking mutation operators from a fixed distribution, it learns online — with a logistic-regression model — which operator is most likely to discover new coverage, and it explicitly models operator interactions (how well an operator performs depending on the one applied just before it).
-
-The scheduler is aimed at slow targets, where each execution is expensive and the value of a single run is high. In that regime it pays off to spend a little more effort choosing a good operator, so that each execution is as informative as possible.
 
 
-# How it works
+Адаптивный планировщик операторов мутации для AFL++, реализованный как пользовательский мутатор. Вместо выбора операторов мутации из фиксированного распределения он обучается онлайн — с помощью модели логистической регрессии — какой оператор с наибольшей вероятностью приведёт к новому покрытию, и при этом явно учитывает взаимодействие операторов (насколько успешен оператор в зависимости от того, какой применялся непосредственно перед ним).
 
-On every mutation the scheduler:
+Планировщик ориентирован на медленные программы, где каждое выполнение дорого, а ценность отдельного запуска высока. В этом режиме оправдано потратить немного больше усилий на выбор хорошего оператора, чтобы каждое выполнение было максимально информативным.
 
-1) Computes five features for each of the eight operators from accumulated statistics.
-2) Scores each operator with a logistic-regression logit z = w₀ + Σ wᵢxᵢ.
-3) Turns the logits into a probability distribution via softmax(β·z) and samples an operator from it (exploitation vs. exploration is controlled by the temperature β).
-4) Applies the operator to the input and returns the new test case to AFL++.
-5) When AFL++ reports new coverage (via afl_custom_queue_new_entry), the result is attributed to the operator — and the operator pair — applied on the previous step, and the model is updated with one step of stochastic gradient descent.
+# Как это работает
 
-# Operators
+На каждой мутации планировщик:
 
-bitflip, byteflip, arith, interesting, delete, insert, overwrite, and crossover.
+- Вычисляет пять признаков для каждого из восьми операторов по накопленной статистике.
+- Оценивает каждый оператор логитом логистической регрессии z = w₀ + Σ wᵢxᵢ.
+- Преобразует логиты в распределение вероятностей через softmax(β·z) и случайно выбирает оператор согласно этому распределению (баланс между эксплуатацией и исследованием задаётся температурой β).
+- Применяет оператор ко входу и возвращает новый тестовый пример в AFL++.
+- Когда AFL++ сообщает о новом покрытии (через afl_custom_queue_new_entry), результат относится к оператору — и к паре операторов — применённым на предыдущем шаге (отложенная атрибуция), и модель обновляется одним шагом стохастического градиентного спуска.
+
+
+# Операторы
+
+bitflip, byteflip, arith, interesting (подстановка «интересных» значений), delete, insert, overwrite и crossover (вставляет фрагмент из другого элемента очереди через add_buf AFL++).
